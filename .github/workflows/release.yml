@@ -17,9 +17,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v3
             
+      - uses: pnpm/action-setup@v6.1.1
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Install tooling
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build AriaNg from source
         run: python3 tools/build_ariang.py
@@ -34,7 +39,7 @@ jobs:
           python3 tools/source_package.py
       
       - name: Validate Firefox package
-        run: npx --yes web-ext@10.8.0 lint --source-dir build/firefox
+        run: pnpm exec web-ext lint --source-dir build/firefox
 
       - name: Crx
         uses: "cardinalby/webext-buildtools-chrome-crx-action@v2"

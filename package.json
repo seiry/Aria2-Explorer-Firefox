@@ -11,5 +11,6 @@
   "devDependencies": {
     "puppeteer": "^26.1.0",
     "web-ext": "10.10.0"
-  }
+  },
+  "packageManager": "pnpm@12.26.0"
 }
