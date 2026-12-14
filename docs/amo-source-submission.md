@@ -7,7 +7,9 @@ changes add AngularJS's `ng-csp` directive and use a fixed build identifier so
 the output is reproducible without Git metadata. The AngularJS link whitelist
 also permits Firefox and Chromium extension URLs for task navigation. The Firefox extension settings
 integration uses AriaNg's existing `AriaNg.Options` local-storage key and
-`extendRpcServers` option format.
+`extendRpcServers` option format. AriaNg also listens for that key's `storage` event and
+reloads when the options page changes the RPC connection fields, because AriaNg
+builds its RPC connection only at startup.
 
 The upstream AriaNg build bundles third-party dependencies declared in its
 `package.json` and pinned by `package-lock.json`. Their original sources can be
