@@ -21,7 +21,8 @@ pnpm run e2e:firefox
 It starts two aria2 servers, saves one and then the other in the options page while
 AriaNg stays open, checks that the open AriaNg follows the change, and opens a task
 detail page, then opens the new-task, settings and status pages and fails on any script
-error they log. `HEADFUL=1` shows the browser; screenshots are written to
+error they log. Last it switches to the popup open style and opens the toolbar popup page at the
+task detail. `HEADFUL=1` shows the browser; screenshots are written to
 `tests/e2e/artifacts/`. Puppeteer's browser download is denied in `pnpm-workspace.yaml`;
 the test drives the local Firefox.
 
