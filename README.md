@@ -108,5 +108,6 @@ for download integration.
 ![BSD](https://i0.wp.com/opensource.org/wp-content/uploads/2006/07/OSI_Approved_License.png?w=90&ssl=1)
 
 Aria2-Explorer is licensed under [BSD 3-Clause License](https://opensource.org/license/bsd-3-clause/).
-This fork is based on Alex Hua's Aria2 Explorer; the original copyright and
+This fork is based on Alex Hua's Aria2 Explorer and sitiyou's Firefox port
+([sitiyou/Aria2-Explorer-Firefox](https://github.com/sitiyou/Aria2-Explorer-Firefox)); the original copyright and
 license are retained in [LICENSE](LICENSE).

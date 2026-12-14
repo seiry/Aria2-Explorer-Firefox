@@ -104,4 +104,4 @@ Firefox 使用原生侧栏，不支持阻止系统休眠。设置非零文件大
 ![BSD](https://i0.wp.com/opensource.org/wp-content/uploads/2006/07/OSI_Approved_License.png?w=90&ssl=1)
 
 Aria2-Explorer is licensed under [BSD 3-Clause License](https://opensource.org/license/bsd-3-clause/).
-此分支基于 Alex Hua 的 Aria2 Explorer，保留了 [LICENSE](LICENSE) 中的原始版权声明及许可条款。
+此分支基于 Alex Hua 的 Aria2 Explorer 和 sitiyou 的 Firefox 移植（[sitiyou/Aria2-Explorer-Firefox](https://github.com/sitiyou/Aria2-Explorer-Firefox)），保留了 [LICENSE](LICENSE) 中的原始版权声明及许可条款。

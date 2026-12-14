@@ -76,8 +76,8 @@ browser testing.
 
 ## Release identity and AMO submission
 
-The build script defaults to the fork identity `Aria2 Explorer (sitiyou's fork)`
-and Gecko ID `aria2-explorer@sitiyou`. Confirm the ID is available in AMO before
+The build script defaults to the fork identity `Aria2 Explorer (seiry's fork)`
+and Gecko ID `aria2-explorer@seiry`. Confirm the ID is available in AMO before
 submission. Generate the Firefox package and source archive with:
 
 ```sh
