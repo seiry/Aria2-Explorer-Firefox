@@ -11,7 +11,7 @@ EXTENSION_FILES = (
 )
 
 
-def build(browser, gecko_id, name):
+def build(browser, gecko_id, name, version=None):
     destination = ROOT / 'build' / browser
     if destination.exists():
         shutil.rmtree(destination)
@@ -27,6 +27,8 @@ def build(browser, gecko_id, name):
     manifest_path = destination / 'manifest.json'
     manifest = json.loads(manifest_path.read_text())
     if browser == 'firefox':
+        if version:
+            manifest['version'] = version
         for key in ('minimum_chrome_version', 'side_panel', 'externally_connectable'):
             manifest.pop(key, None)
         manifest['permissions'] = [permission for permission in manifest['permissions']
@@ -71,7 +73,8 @@ if __name__ == '__main__':
     parser.add_argument('browser', choices=['chromium', 'firefox', 'all'], nargs='?', default='all')
     parser.add_argument('--gecko-id', default='aria2-explorer@seiry')
     parser.add_argument('--name', default="Aria2 Explorer (seiry's fork)")
+    parser.add_argument('--version', help='Firefox package version; defaults to the version in manifest.json')
     arguments = parser.parse_args()
     browsers = ('chromium', 'firefox') if arguments.browser == 'all' else (arguments.browser,)
     for browser in browsers:
-        build(browser, arguments.gecko_id, arguments.name)
+        build(browser, arguments.gecko_id, arguments.name, arguments.version)

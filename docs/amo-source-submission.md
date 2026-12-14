@@ -31,7 +31,7 @@ From the repository root:
 ```sh
 python3 tools/build_ariang.py
 node --test tests/*.test.mjs
-python3 tools/build.py firefox --name "Aria2 Explorer (seiry's fork)" --gecko-id 'aria2-explorer@seiry'
+python3 tools/build.py firefox --name "Aria2 Explorer (seiry's fork)" --gecko-id 'aria2-explorer@seiry' --version <submitted version>
 npx --yes web-ext@10.8.0 lint --source-dir build/firefox
 python3 tools/source_package.py
 ```

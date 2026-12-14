@@ -87,9 +87,13 @@ python3 tools/source_package.py
 
 To submit a listed version, create AMO API credentials at
 https://addons.mozilla.org/developers/addon/api/key/, export them as
-`WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`, bump `version` in `manifest.json`
-and run `npm run sign:firefox`. It uploads the package with the source archive;
-`amo/metadata.json` supplies the listing metadata AMO requires for a new add-on.
+`WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`, and run `npm run sign:firefox`.
+Firefox versions are the UTC release time, `year.month.day.hhmm` without leading
+zeros (for example `2026.12.14.1345`), because AMO accepts only up to four
+dot-separated integers and Firefox ignores `version_name`. The root
+`manifest.json` keeps the upstream version, which goes into the AMO release
+notes. The script uploads the package with the source archive; `amo/metadata.json`
+supplies the listing metadata.
 
 Keep that ID for subsequent versions. The tagged-release workflow builds both
 browser ZIPs and a source archive, but does not sign or submit the Firefox
