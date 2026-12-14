@@ -1,8 +1,11 @@
 # Browser packages
 
-Requirements: Python 3 and Node.js 22 or later. Building the AriaNg frontend uses npm 8.19.4 via npx and downloads the lockfile-pinned dependencies.
+Requirements: Python 3, Node.js 22 or later, and pnpm 12.26.0 (pinned by `packageManager`).
+Building the AriaNg frontend downloads its lockfile-pinned runtime dependencies and copies
+AriaNg's source unminified to `ui/ariang/`, with the library release files in `ui/ariang/lib/`.
 
 ```sh
+pnpm install --frozen-lockfile --ignore-scripts
 python3 tools/build_ariang.py
 node --test tests/*.test.mjs
 python3 tools/build.py
@@ -12,14 +15,15 @@ An end-to-end check drives the Firefox package in a real browser. It needs `aria
 `PATH` and Firefox Developer Edition (or set `FIREFOX_BIN`):
 
 ```sh
-npm install
-npm run e2e:firefox
+pnpm run e2e:firefox
 ```
 
 It starts two aria2 servers, saves one and then the other in the options page while
 AriaNg stays open, checks that the open AriaNg follows the change, and opens a task
-detail page. `HEADFUL=1` shows the browser; the screenshot is written to
-`tests/e2e/artifacts/task-detail.png`.
+detail page, then opens the new-task, settings and status pages and fails on any script
+error they log. `HEADFUL=1` shows the browser; screenshots are written to
+`tests/e2e/artifacts/`. Puppeteer's browser download is denied in `pnpm-workspace.yaml`;
+the test drives the local Firefox.
 
 The build produces unpacked extensions in `build/chromium/` and `build/firefox/`,
 and unsigned ZIP packages in `build/`. Only extension runtime files and license
@@ -34,7 +38,7 @@ Mozilla signing; renaming an unsigned ZIP to XPI does not sign it.
 To validate the Firefox package:
 
 ```sh
-npx --yes web-ext@10.8.0 lint --source-dir build/firefox
+pnpm exec web-ext lint --source-dir build/firefox
 ```
 
 The linter reports guarded Chromium-only APIs and warnings in bundled libraries.
@@ -87,7 +91,7 @@ python3 tools/source_package.py
 
 To submit a listed version, create AMO API credentials at
 https://addons.mozilla.org/developers/addon/api/key/, export them as
-`WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`, and run `npm run sign:firefox`.
+`WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`, and run `pnpm run sign:firefox`.
 Firefox versions are the UTC release time, `year.month.day.hhmm` without leading
 zeros (for example `2026.12.14.1345`), because AMO accepts only up to four
 dot-separated integers and Firefox ignores `version_name`. The root
@@ -112,8 +116,8 @@ The extension vendors AriaNg 1.3.15 source in `vendor/ariang/`; run
 frontend. Source submission instructions and third-party library references
 are in `docs/amo-source-submission.md`. The vendored frontend does not fetch
 remote announcements or embed remote pages. Its help link opens the upstream
-repository only after user activation. The build needs network access to npm
-and the pinned Git dependency on its first run.
+repository only after user activation. The build needs network access to the npm
+registry and the pinned GitHub dependency on its first run.
 
 Official references:
 
