@@ -85,6 +85,12 @@ python3 tools/build.py firefox
 python3 tools/source_package.py
 ```
 
+To submit a listed version, create AMO API credentials at
+https://addons.mozilla.org/developers/addon/api/key/, export them as
+`WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`, bump `version` in `manifest.json`
+and run `npm run sign:firefox`. It uploads the package with the source archive;
+`amo/metadata.json` supplies the listing metadata AMO requires for a new add-on.
+
 Keep that ID for subsequent versions. The tagged-release workflow builds both
 browser ZIPs and a source archive, but does not sign or submit the Firefox
 package. The Chromium CRX signing step still requires `CHROME_CRX_PRIVATE_KEY`.

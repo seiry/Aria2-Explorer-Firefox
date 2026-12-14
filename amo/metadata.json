@@ -1,0 +1,28 @@
+{
+  "categories": {
+    "firefox": [
+      "download-management"
+    ]
+  },
+  "summary": {
+    "en-US": "Send browser downloads to your aria2 server and manage them with the bundled AriaNg.",
+    "zh-CN": "将浏览器下载发送到你的 aria2 服务器，并用内置 AriaNg 管理下载任务。"
+  },
+  "description": {
+    "en-US": "Hand browser downloads to your own aria2 server and manage them with the bundled AriaNg web UI.\n\n- Captures browser downloads automatically (filter by site, file extension or size) and sends them to aria2 over JSON-RPC\n- Context menu: send links or every link on a page to aria2\n- Several RPC servers, chosen by URL pattern; settings are exported to AriaNg automatically\n- AriaNg opens as a popup, tab, window or the Firefox sidebar\n\nThis is a Firefox build of Alex Hua's Aria2 Explorer, based on sitiyou's Firefox port. Source: https://github.com/seiry/Aria2-Explorer-Firefox",
+    "zh-CN": "把浏览器下载交给你自己的 aria2 服务器，并用内置的 AriaNg 网页界面管理任务。\n\n- 自动拦截浏览器下载（可按网站、扩展名、文件大小过滤），通过 JSON-RPC 发送给 aria2\n- 右键菜单：把链接或页面上的所有链接发送到 aria2\n- 支持多个 RPC 服务器，按网址规则选择；设置自动同步到 AriaNg\n- AriaNg 可在弹窗、标签页、新窗口或 Firefox 侧边栏中打开\n\n本扩展是 Alex Hua 的 Aria2 Explorer 的 Firefox 版本，基于 sitiyou 的 Firefox 移植。源码：https://github.com/seiry/Aria2-Explorer-Firefox"
+  },
+  "homepage": {
+    "en-US": "https://github.com/seiry/Aria2-Explorer-Firefox"
+  },
+  "version": {
+    "custom_license": {
+      "name": {
+        "en-US": "BSD 3-Clause License"
+      },
+      "text": {
+        "en-US": "BSD 3-Clause License\n\nCopyright (c) 2023, Alex Hua\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS “AS IS” AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
+      }
+    }
+  }
+}
