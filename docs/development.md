@@ -118,6 +118,17 @@ still in review. Put `[skip ci]` in the commit message to push without a release
 The workflow reads the AMO credentials from the repository secrets `WEB_EXT_API_KEY`
 and `WEB_EXT_API_SECRET`.
 
+GitHub releases are immutable from the one after `v2026.12.26.1438`: a published tag
+and its files cannot be changed, so fix a bad release by pushing a new one. The
+workflow also signs a build provenance attestation for each attached file. To verify
+a download:
+
+```sh
+gh attestation verify <file> -R seiry/Aria2-Explorer-Firefox
+gh release verify <tag> -R seiry/Aria2-Explorer-Firefox
+gh release verify-asset <tag> <file> -R seiry/Aria2-Explorer-Firefox
+```
+
 The Firefox manifest declares transmission of authentication information,
 browsing activity, website content, and website activity because the configured
 RPC secret, download URLs, referrers, cookies, and related request information
