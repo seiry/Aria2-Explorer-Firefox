@@ -34,10 +34,13 @@ test('bundled AriaNg contains no remote announcement or recommendation content',
 
 
 test('AriaNg trusts extension task links without trusting executable URLs', async () => {
-    let whitelist;
+    let whitelist, mediaWhitelist;
     const module = { config(providers) {
         if (providers[0] === '$compileProvider') {
-            providers.at(-1)({ aHrefSanitizationTrustedUrlList(value) { whitelist = value; } });
+            providers.at(-1)({
+                aHrefSanitizationTrustedUrlList(value) { whitelist = value; },
+                imgSrcSanitizationTrustedUrlList(value) { mediaWhitelist = value; }
+            });
         }
         return module;
     } };
@@ -48,8 +51,10 @@ test('AriaNg trusts extension task links without trusting executable URLs', asyn
         'chrome-extension://test/index.html#!/task/detail/123', 'https://example.org',
         'mailto:test@example.org']) {
         assert.equal(whitelist.test(url), true, url);
+        assert.equal(mediaWhitelist.test(url), !url.startsWith('mailto:'), url);
     }
     for (const url of ['javascript:alert(1)', 'data:text/html,test', 'vbscript:test']) {
         assert.equal(whitelist.test(url), false, url);
+        assert.equal(mediaWhitelist.test(url), false, url);
     }
 });

@@ -3,6 +3,8 @@
 
     angular.module('ariaNg').config(['$compileProvider', function ($compileProvider) {
         $compileProvider.aHrefSanitizationTrustedUrlList(/^\s*(https?|s?ftp|mailto|tel|file|chrome-extension|moz-extension):/);
+        // AngularJS 1.8 checks every ng-href against the media list first.
+        $compileProvider.imgSrcSanitizationTrustedUrlList(/^\s*((https?|ftp|file|blob|chrome-extension|moz-extension):|data:image\/)/);
     }]);
 
     angular.module('ariaNg').config(['$qProvider', '$translateProvider', 'localStorageServiceProvider', 'NotificationProvider', 'ariaNgConstants', 'ariaNgLanguages', function ($qProvider, $translateProvider, localStorageServiceProvider, NotificationProvider, ariaNgConstants, ariaNgLanguages) {

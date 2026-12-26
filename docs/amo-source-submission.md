@@ -4,7 +4,8 @@ The Firefox package embeds AriaNg 1.3.15 from the upstream source release at
 https://github.com/mayswind/AriaNg/tree/1.3.15. Its source, MIT license,
 `package.json`, and lockfile are included in `vendor/ariang/`. The source
 changes add AngularJS's `ng-csp` directive, permit Firefox and Chromium
-extension URLs in the AngularJS link trusted list for task navigation, and
+extension URLs in the AngularJS link and media trusted lists (AngularJS 1.8
+checks `ng-href` against the media list) for in-app navigation, and
 upgrade AngularJS and its modules from 1.6.10 to 1.8.3, because the AMO linter
 rejects AngularJS 1.8.1 and earlier. The Firefox extension settings
 integration uses AriaNg's existing `AriaNg.Options` local-storage key and
