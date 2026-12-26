@@ -22,8 +22,8 @@ It starts two aria2 servers, saves one and then the other in the options page wh
 AriaNg stays open, checks that the open AriaNg follows the change, and opens a task
 detail page, then clicks the New button, visits every sidebar page and fails on any script
 error or link AngularJS rejects as `unsafe:`. It clicks magnet links through Firefox's
-protocol handler and through the capture option. Last it switches to the popup open style and opens the toolbar popup page at the
-task detail. `HEADFUL=1` shows the browser; screenshots are written to
+protocol handler and through the capture option. Last it switches to the popup open style, opens the toolbar popup page at the
+task detail, and checks that a torrent opened there survives closing the popup. `HEADFUL=1` shows the browser; screenshots are written to
 `tests/e2e/artifacts/`. Puppeteer's browser download is denied in `pnpm-workspace.yaml`;
 the test drives the local Firefox.
 
@@ -73,6 +73,12 @@ browser testing.
   to a tab or window, not globally. Requests lacking the user activation required
   to open a sidebar or popup fall back to a tab. Private UI requests do not reuse
   normal browsing tabs.
+- Firefox unloads the toolbar popup when it loses focus and offers extensions no way
+  to keep it open. `ui/popup.js` therefore stores the open page and the new-task draft
+  (links, opened torrent or metalink file, options) in `storage.session` while the popup
+  is open. Reopening it within a minute restores both; the draft ends when the task is
+  submitted or the user leaves the new-task page. A torrent above about 3.9 MB exceeds
+  the 10 MB session quota, and is then lost when the popup closes.
 - Firefox does not provide the `power` API. The keep-awake option is disabled
   with an explanation. Firefox notifications have no action buttons; clicking
   the capture reminder opens settings, where the reminder can be disabled.
@@ -105,7 +111,7 @@ Firefox versions are the UTC release time, `year.month.day.hhmm` without leading
 zeros (for example `2026.12.14.1345`), because AMO accepts only up to four
 dot-separated integers and Firefox ignores `version_name`. The root
 `manifest.json` keeps the upstream version, which goes into the AMO release
-notes. The script uploads the package with the source archive; `amo/metadata.json`
+notes together with the subjects of all commits since the last `v20*` release tag. The script uploads the package with the source archive; `amo/metadata.json`
 supplies the listing metadata.
 
 Keep that ID for subsequent versions.

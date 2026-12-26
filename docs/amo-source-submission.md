@@ -11,7 +11,9 @@ rejects AngularJS 1.8.1 and earlier. The Firefox extension settings
 integration uses AriaNg's existing `AriaNg.Options` local-storage key and
 `extendRpcServers` option format. AriaNg also listens for that key's `storage`
 event and reloads when the options page changes the RPC connection fields,
-because AriaNg builds its RPC connection only at startup.
+because AriaNg builds its RPC connection only at startup. Inside the toolbar
+popup, the new-task page hands its draft to `ui/popup.js` and restores it from
+there, because Firefox unloads the popup when it loses focus.
 
 The extension ships AriaNg unminified. `ui/ariang/` holds AriaNg's own
 scripts, styles, views, and translations exactly as they are in

@@ -83,6 +83,7 @@
                             </div>
                         </div>
                         <ng-setting ng-repeat="option in context.availableOptions" ng-if="context.optionFilter[option.category]"
+                                    ng-init="initialValue = context.options[option.key]" ng-model="initialValue"
                                     option="option" show-placeholder-count="true"
                                     lazy-save-timeout="0" delete-key-always-change-value="true"
                                     default-value="(option.overrideMode !== 'append' && !context.options[option.key] && context.options[option.key] !== '') ? context.globalOptions[option.key] : ''"
