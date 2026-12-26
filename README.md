@@ -65,26 +65,17 @@ chrome.runtime.sendMessage(`Aria2-Explorer extension ID`, downloadItem)
 
 ## 📥 Installation
 
-### Firefox
+This fork is for desktop Firefox only (Firefox 140 or later, including current ESR).
+Install it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/aria2-explorer-seirys-fork/).
 
-This fork adds desktop Firefox support (Firefox 140 or later, including current ESR).
-For a local installation, open `about:debugging#/runtime/this-firefox`, choose
+To run a local build, open `about:debugging#/runtime/this-firefox`, choose
 **Load Temporary Add-on**, and select `build/firefox/manifest.json` from a local
 build. See [development instructions](docs/development.md) to create the package.
-Temporary installations last until Firefox exits; permanent installation requires
-a Mozilla-signed package. This fork is not yet published on AMO.
+Temporary installations last until Firefox exits.
 
 Firefox supports the native sidebar. System keep-awake is unavailable, and
 unknown-size downloads stay in Firefox when a nonzero size threshold cannot be
 resolved before the download completes.
-
-### Upstream Chromium releases
-
-The following store links install the upstream project, not this Firefox fork.
-
-[![Chrome Web Store](https://developer.chrome.com/static/docs/webstore/branding/image/UV4C4ybeBTsZt43U4xis.png)](https://chrome.google.com/webstore/detail/mpkodccbngfoacfalldjimigbofkhgjn "Aria2 Explorer")
-[<img src="https://get.microsoft.com/images/zh-cn%20light.svg" height=58 >](https://microsoftedge.microsoft.com/addons/detail/ngojgbdekanmijaphecgpmfoegoanffi "Aria2 Explorer")
-
 
 ## 💡 Tips & FAQs
 

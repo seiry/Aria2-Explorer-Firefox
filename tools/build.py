@@ -11,8 +11,8 @@ EXTENSION_FILES = (
 )
 
 
-def build(browser, gecko_id, name, version=None):
-    destination = ROOT / 'build' / browser
+def build(gecko_id, name, version=None):
+    destination = ROOT / 'build' / 'firefox'
     if destination.exists():
         shutil.rmtree(destination)
     destination.mkdir(parents=True)
@@ -26,43 +26,42 @@ def build(browser, gecko_id, name, version=None):
 
     manifest_path = destination / 'manifest.json'
     manifest = json.loads(manifest_path.read_text())
-    if browser == 'firefox':
-        if version:
-            manifest['version'] = version
-        for key in ('minimum_chrome_version', 'side_panel', 'externally_connectable'):
-            manifest.pop(key, None)
-        manifest['permissions'] = [permission for permission in manifest['permissions']
-                                   if permission not in ('sidePanel', 'power')]
-        manifest['background'] = {'scripts': ['background.js'], 'type': 'module'}
-        manifest['incognito'] = 'spanning'
-        manifest['sidebar_action'] = {
-            'default_panel': 'ui/ariang/index.html',
-            'default_title': name,
-            'default_icon': 'images/logo32.png',
-            'open_at_install': False,
-        }
-        manifest['protocol_handlers'] = [{
-            'protocol': 'magnet',
-            'name': name,
-            'uriTemplate': '/ui/magnet.html?url=%s',
-        }]
-        manifest['browser_specific_settings'] = {
-            'gecko': {
-                'id': gecko_id,
-                'strict_min_version': '140.0',
-                'data_collection_permissions': {
-                    'required': ['authenticationInfo', 'browsingActivity', 'websiteContent', 'websiteActivity'],
-                },
+    if version:
+        manifest['version'] = version
+    for key in ('minimum_chrome_version', 'side_panel', 'externally_connectable'):
+        manifest.pop(key, None)
+    manifest['permissions'] = [permission for permission in manifest['permissions']
+                               if permission not in ('sidePanel', 'power')]
+    manifest['background'] = {'scripts': ['background.js'], 'type': 'module'}
+    manifest['incognito'] = 'spanning'
+    manifest['sidebar_action'] = {
+        'default_panel': 'ui/ariang/index.html',
+        'default_title': name,
+        'default_icon': 'images/logo32.png',
+        'open_at_install': False,
+    }
+    manifest['protocol_handlers'] = [{
+        'protocol': 'magnet',
+        'name': name,
+        'uriTemplate': '/ui/magnet.html?url=%s',
+    }]
+    manifest['browser_specific_settings'] = {
+        'gecko': {
+            'id': gecko_id,
+            'strict_min_version': '140.0',
+            'data_collection_permissions': {
+                'required': ['authenticationInfo', 'browsingActivity', 'websiteContent', 'websiteActivity'],
             },
-        }
-        for locale in (destination / '_locales').iterdir():
-            messages_path = locale / 'messages.json'
-            messages = json.loads(messages_path.read_text())
-            messages['appName']['message'] = name
-            messages_path.write_text(json.dumps(messages, ensure_ascii=False, indent=3) + '\n')
-        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=3) + '\n')
+        },
+    }
+    for locale in (destination / '_locales').iterdir():
+        messages_path = locale / 'messages.json'
+        messages = json.loads(messages_path.read_text())
+        messages['appName']['message'] = name
+        messages_path.write_text(json.dumps(messages, ensure_ascii=False, indent=3) + '\n')
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=3) + '\n')
 
-    archive_path = ROOT / 'build' / f'aria2e-{browser}-{manifest["version"]}.zip'
+    archive_path = ROOT / 'build' / f'aria2e-firefox-{manifest["version"]}.zip'
     with zipfile.ZipFile(archive_path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(destination.rglob('*')):
             if path.is_file():
@@ -75,11 +74,8 @@ def build(browser, gecko_id, name, version=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('browser', choices=['chromium', 'firefox', 'all'], nargs='?', default='all')
     parser.add_argument('--gecko-id', default='aria2-explorer@seiry')
     parser.add_argument('--name', default="Aria2 Explorer (seiry's fork)")
     parser.add_argument('--version', help='Firefox package version; defaults to the version in manifest.json')
     arguments = parser.parse_args()
-    browsers = ('chromium', 'firefox') if arguments.browser == 'all' else (arguments.browser,)
-    for browser in browsers:
-        build(browser, arguments.gecko_id, arguments.name, arguments.version)
+    build(arguments.gecko_id, arguments.name, arguments.version)

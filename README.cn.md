@@ -66,24 +66,15 @@ chrome.runtime.sendMessage(`Aria2-Explorer extension ID`, downloadItem)
 
 ## 📥 安装地址
 
-### Firefox
+此分支只支持桌面 Firefox，要求 Firefox 140 或以上版本，包含当前 ESR。
+请从 [Firefox 附加组件](https://addons.mozilla.org/firefox/addon/aria2-explorer-seirys-fork/)安装。
 
-此分支新增桌面 Firefox 支持，要求 Firefox 140 或以上版本，包含当前 ESR。
-本地安装时，打开 `about:debugging#/runtime/this-firefox`，点击“临时载入附加组件”，
+运行本地构建时，打开 `about:debugging#/runtime/this-firefox`，点击“临时载入附加组件”，
 选择本地构建中的 `build/firefox/manifest.json`。
-构建方法见[开发说明](docs/development.md)。临时安装在 Firefox 退出后失效；
-长期安装需要经过 Mozilla 签名的安装包。此分支尚未上架 AMO。
+构建方法见[开发说明](docs/development.md)。临时安装在 Firefox 退出后失效。
 
 Firefox 使用原生侧栏，不支持阻止系统休眠。设置非零文件大小门槛后，
 若下载完成前仍无法确定大小，则保留 Firefox 下载，不强制接管。
-
-### 上游 Chromium 版本
-
-以下商店链接安装的是上游项目，并非此 Firefox 分支。
-
-[![Chrome Web Store](https://developer.chrome.com/static/docs/webstore/branding/image/UV4C4ybeBTsZt43U4xis.png)](https://chrome.google.com/webstore/detail/mpkodccbngfoacfalldjimigbofkhgjn "Aria2 Explorer")
-[<img src="https://get.microsoft.com/images/en-us%20light.svg" height=58 >](https://microsoftedge.microsoft.com/addons/detail/ngojgbdekanmijaphecgpmfoegoanffi "Aria2 Explorer")
-
 
 ## 💡 常见问题
 

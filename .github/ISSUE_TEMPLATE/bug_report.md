@@ -25,7 +25,7 @@ If applicable, add screenshots to help explain your problem.
 
 **Desktop (please complete the following information):**
  - OS: [e.g. iOS]
- - Browser [e.g. Chrome, Edge]
+ - Firefox Version [e.g. 163.0]
  - Extension Version [e.g. v2.6.0]
 
 **Additional context**

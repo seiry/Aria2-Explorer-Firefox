@@ -46,7 +46,7 @@ From the repository root:
 pnpm install --frozen-lockfile --ignore-scripts
 python3 tools/build_ariang.py
 node --test tests/*.test.mjs
-python3 tools/build.py firefox --version <submitted version>
+python3 tools/build.py --version <submitted version>
 pnpm exec web-ext lint --source-dir build/firefox
 python3 tools/source_package.py
 ```

@@ -31,7 +31,7 @@ def main():
     version = release_version(datetime.now(timezone.utc))
     print(f'Firefox version {version} (upstream {upstream_version})')
 
-    subprocess.run([sys.executable, 'tools/build.py', 'firefox', '--version', version], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, 'tools/build.py', '--version', version], cwd=ROOT, check=True)
     subprocess.run([sys.executable, 'tools/source_package.py'], cwd=ROOT, check=True)
 
     metadata = json.loads((ROOT / 'amo' / 'metadata.json').read_text())

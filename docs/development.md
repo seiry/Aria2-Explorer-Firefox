@@ -27,12 +27,13 @@ task detail. `HEADFUL=1` shows the browser; screenshots are written to
 `tests/e2e/artifacts/`. Puppeteer's browser download is denied in `pnpm-workspace.yaml`;
 the test drives the local Firefox.
 
-The build produces unpacked extensions in `build/chromium/` and `build/firefox/`,
-and unsigned ZIP packages in `build/`. Only extension runtime files and license
+The build produces the unpacked extension in `build/firefox/` and an unsigned ZIP
+package in `build/`. Only extension runtime files and license
 notices are included. Repeated builds with the same inputs produce identical ZIPs.
-The root manifest remains the Chromium manifest and can still be loaded directly.
+The root manifest stays in upstream's Chromium format; the build turns it into the
+Firefox manifest, so load the built extension, not the repository root.
 
-For Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary
+Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary
 Add-on**, and select `build/firefox/manifest.json`. Temporary installations are
 removed when Firefox exits. Normal installation on release Firefox requires
 Mozilla signing; renaming an unsigned ZIP to XPI does not sign it.
@@ -52,8 +53,7 @@ browser testing.
 - Desktop Firefox 140 or later is required, including current desktop ESR.
   Firefox 140 provides the built-in data-transmission consent used by this fork.
   Android is not a supported target.
-- Firefox uses a module background event page, while Chromium keeps its module
-  service worker. Both packages share the same application code.
+- The build replaces upstream's service worker with a module background event page.
 - Firefox download capture uses download creation events. Deferred downloads are
   checked every 100 ms while filename or size metadata is unavailable, and are
   also updated from download change events. Only downloads seen after capture
@@ -94,7 +94,7 @@ and Gecko ID `aria2-explorer@seiry`. Confirm the ID is available in AMO before
 submission. Generate the Firefox package and source archive with:
 
 ```sh
-python3 tools/build.py firefox
+python3 tools/build.py
 python3 tools/source_package.py
 ```
 
@@ -112,7 +112,7 @@ Keep that ID for subsequent versions.
 
 `.github/workflows/release.yml` runs the package checks and the end-to-end check on
 every push. On `master` it then submits a new listed version to AMO and creates the
-GitHub release `v<version>` with the unsigned browser ZIPs and the source archive;
+GitHub release `v<version>` with the unsigned Firefox ZIP and the source archive;
 the signed package comes from AMO after approval. A new submission supersedes one
 still in review. Put `[skip ci]` in the commit message to push without a release.
 The workflow reads the AMO credentials from the repository secrets `WEB_EXT_API_KEY`
