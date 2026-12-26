@@ -41,6 +41,11 @@ def build(browser, gecko_id, name, version=None):
             'default_icon': 'images/logo32.png',
             'open_at_install': False,
         }
+        manifest['protocol_handlers'] = [{
+            'protocol': 'magnet',
+            'name': name,
+            'uriTemplate': '/ui/magnet.html?url=%s',
+        }]
         manifest['browser_specific_settings'] = {
             'gecko': {
                 'id': gecko_id,

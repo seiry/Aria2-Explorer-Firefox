@@ -203,6 +203,9 @@
    "openWebUIStr": {
       "message": "AriaNGを開く"
    },
+   "openSettingsStr": {
+      "message": "設定を開く"
+   },
    "startAria2Str": {
       "message": "スタートAria2"
    },

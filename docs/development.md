@@ -20,8 +20,9 @@ pnpm run e2e:firefox
 
 It starts two aria2 servers, saves one and then the other in the options page while
 AriaNg stays open, checks that the open AriaNg follows the change, and opens a task
-detail page, then opens the new-task, settings and status pages and fails on any script
-error they log. Last it switches to the popup open style and opens the toolbar popup page at the
+detail page, then clicks the New button, visits every sidebar page and fails on any script
+error or link AngularJS rejects as `unsafe:`. It clicks magnet links through Firefox's
+protocol handler and through the capture option. Last it switches to the popup open style and opens the toolbar popup page at the
 task detail. `HEADFUL=1` shows the browser; screenshots are written to
 `tests/e2e/artifacts/`. Puppeteer's browser download is denied in `pnpm-workspace.yaml`;
 the test drives the local Firefox.
@@ -75,6 +76,13 @@ browser testing.
 - Firefox does not provide the `power` API. The keep-awake option is disabled
   with an explanation. Firefox notifications have no action buttons; clicking
   the capture reminder opens settings, where the reminder can be disabled.
+- The package registers `magnet:` through the `protocol_handlers` manifest key.
+  Firefox makes it the default when no other magnet handler is known, and asks
+  once per site before opening the link. `ui/magnet.html` sends the link to
+  aria2, then returns to the previous page or closes its own tab. The capture
+  option in settings intercepts magnet clicks inside pages without that prompt.
+- Firefox shows at most six entries in the toolbar icon's menu, separators
+  included. The Settings entry takes the place of the separator there.
 - The shortcuts button explains how to reach Firefox's shortcut manager.
 - Firefox does not expose Chromium's window-bounds change event, so this version
   does not persist resized popup-window bounds on Firefox.

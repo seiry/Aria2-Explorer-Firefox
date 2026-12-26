@@ -55,7 +55,7 @@ document.addEventListener('click', (event) => {
     }
 
     const magnetUrl = getMagnetUrl(event);
-    if (magnetUrl && configs.integration && configs.captureMagnet) {
+    if (magnetUrl && configs.captureMagnet) {
         if (configs.checkClick && event.altKey) {
             // Bypass capture when Alt key is pressed
             return;

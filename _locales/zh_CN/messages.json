@@ -212,6 +212,9 @@
    "openWebUIStr": {
       "message": "打开AriaNG"
    },
+   "openSettingsStr": {
+      "message": "打开设置"
+   },
    "startAria2Str": {
       "message": "启动Aria2"
    },

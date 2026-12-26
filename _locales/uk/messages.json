@@ -203,6 +203,9 @@
    "openWebUIStr": {
       "message": "Відкрити AriaNG"
    },
+   "openSettingsStr": {
+      "message": "Відкрити налаштування"
+   },
    "startAria2Str": {
       "message": "Запустіть Aria2"
    },

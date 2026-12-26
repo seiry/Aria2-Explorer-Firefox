@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -14,6 +15,7 @@ const FIREFOX = process.env.FIREFOX_BIN
 const EXTENSION_UUID = '0d7b0a6e-6f1c-4a55-9d9e-2a7e0e2e2e01';
 const BASE_URL = `moz-extension://${EXTENSION_UUID}`;
 const STEP_TIMEOUT_MS = 15_000;
+const BACKGROUND_IDLE_MS = 1_000;
 
 const geckoId = JSON.parse(readFileSync(path.join(EXTENSION_DIR, 'manifest.json'), 'utf8'))
     .browser_specific_settings.gecko.id;
@@ -34,7 +36,7 @@ async function startAria2(secret) {
     const dir = mkdtempSync(path.join(tmpdir(), 'a2e-e2e-'));
     const child = spawn('aria2c', [
         '--enable-rpc', `--rpc-listen-port=${port}`, `--rpc-secret=${secret}`,
-        `--dir=${dir}`, '--no-conf', '--quiet',
+        `--dir=${dir}`, '--no-conf', '--quiet', '--enable-dht=false', '--enable-dht6=false',
     ], { stdio: 'ignore' });
     const call = async (method, params = []) => {
         const response = await fetch(`http://127.0.0.1:${port}/jsonrpc`, {
@@ -63,6 +65,29 @@ async function startAria2(secret) {
 
 async function addPausedTask(aria2, fileName) {
     return aria2.call('aria2.addUri', [[`http://127.0.0.1:9/${fileName}`], { out: fileName, pause: 'true' }]);
+}
+
+async function startMagnetSite() {
+    const server = createHttpServer((request, response) => {
+        const infoHash = request.url.slice(1);
+        response.setHeader('content-type', 'text/html');
+        response.end(`<title>${infoHash}</title>
+            <a id="same-tab" href="magnet:?xt=urn:btih:${infoHash}&dn=a%20b%26c">same tab</a>
+            <a id="new-tab" target="_blank" href="magnet:?xt=urn:btih:${infoHash}&dn=a%20b%26c">new tab</a>`);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    return { url: `http://127.0.0.1:${server.address().port}`, stop: () => server.close() };
+}
+
+async function waitForMagnetTask(aria2, infoHash) {
+    const deadline = Date.now() + STEP_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+        const tasks = await aria2.call('aria2.tellActive');
+        const task = tasks.find(task => task.infoHash === infoHash);
+        if (task) return task;
+        await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    throw new Error(`timed out waiting for aria2 to receive the magnet link ${infoHash}`);
 }
 
 async function poll(page, description, predicate, arg) {
@@ -107,14 +132,14 @@ async function waitForTask(page, fileName) {
             .some(element => element.textContent.includes(name)), fileName);
 }
 
-const ARIANG_PAGES = [
-    { hash: '#!/new', ready: () => location.hash === '#!/new' && !!document.querySelector('#optionFilterGlobal') },
-    { hash: '#!/settings/ariang', ready: () => location.hash === '#!/settings/ariang'
-        && document.querySelectorAll('.settings-table .row').length > 10 },
-    { hash: '#!/settings/aria2/basic', ready: () => location.hash === '#!/settings/aria2/basic'
-        && document.querySelectorAll('.settings-table .row').length > 3 },
-    { hash: '#!/status', ready: version => location.hash === '#!/status' && document.body.innerText.includes(version) },
-];
+const ARIANG_PAGE_READY = {
+    '#!/new': () => location.hash === '#!/new' && !!document.querySelector('#optionFilterGlobal'),
+    '#!/settings/ariang': () => location.hash === '#!/settings/ariang'
+        && document.querySelectorAll('.settings-table .row').length > 10,
+    '#!/settings/aria2/basic': () => location.hash === '#!/settings/aria2/basic'
+        && document.querySelectorAll('.settings-table .row').length > 3,
+    '#!/status': ({ aria2Version }) => location.hash === '#!/status' && document.body.innerText.includes(aria2Version),
+};
 
 // Puppeteer's console and pageerror events do not fire for moz-extension pages, and AngularJS
 // captured console.error at startup, so both are wrapped in the page.
@@ -127,6 +152,14 @@ async function recordPageErrors(page) {
             consoleError(...args);
         };
         window.addEventListener('error', event => window.e2ePageErrors.push(event.message));
+        const reportRejectedUrl = (element, url) => url?.startsWith('unsafe:')
+            && window.e2ePageErrors.push(`rejected link in <${element.localName}>: ${url}`);
+        document.querySelectorAll('[href], [src]').forEach(element =>
+            reportRejectedUrl(element, element.getAttribute('href') ?? element.getAttribute('src')));
+        new MutationObserver(records => records.forEach(({ target, attributeName, oldValue }) => {
+            reportRejectedUrl(target, oldValue);
+            reportRejectedUrl(target, target.getAttribute(attributeName));
+        })).observe(document, { subtree: true, attributeOldValue: true, attributeFilter: ['href', 'ng-href', 'src'] });
         const log = angular.element(document.body).injector().get('$log');
         const logError = log.error;
         log.error = (...args) => {
@@ -137,17 +170,46 @@ async function recordPageErrors(page) {
 }
 
 async function visitAriaNgPages(page, aria2Version) {
-    for (const { hash, ready } of ARIANG_PAGES) {
+    const sidebarHashes = await page.evaluate(() =>
+        [...document.querySelectorAll('.sidebar-menu a[href^="#!/"]')].map(link => link.getAttribute('href')));
+    for (const hash of new Set([...sidebarHashes, ...Object.keys(ARIANG_PAGE_READY)])) {
         await page.evaluate(target => { location.hash = target; }, hash);
-        await poll(page, `AriaNg page ${hash} to render`, ready, aria2Version);
+        await poll(page, `AriaNg page ${hash} to render`,
+            ARIANG_PAGE_READY[hash] ?? (({ hash }) => location.hash === hash && !!document.querySelector('[ng-view]')?.childElementCount),
+            { hash, aria2Version });
         await page.screenshot({ path: path.join(ARTIFACTS_DIR, `ariang${hash.slice(2).replaceAll('/', '-')}.png`) });
     }
+}
+
+async function clickNewTask(page) {
+    await page.evaluate(() => { location.hash = '#!/waiting'; });
+    await poll(page, 'the task list', () => location.hash === '#!/waiting');
+    await page.click('.navbar-toolbar a.toolbar .fa-plus');
+    await poll(page, 'the New button to open the new-task page', ARIANG_PAGE_READY['#!/new']);
+}
+
+async function clickMagnetLink({ browser, options, site, aria2 }, { infoHash, link }) {
+    const page = await browser.newPage();
+    const url = `${site.url}/${infoHash}`;
+    await page.goto(url);
+    await page.evaluate(() => addEventListener('pagehide', () => { window.e2eLeftPage = true; }));
+    const tabCount = await options.evaluate(() => chrome.tabs.query({}).then(tabs => tabs.length));
+    await page.click(link);
+    const task = await waitForMagnetTask(aria2, infoHash);
+    if (task.bittorrent?.info?.name !== '[METADATA]a b&c' && !task.files[0].path.includes('a b&c')) {
+        throw new Error(`the magnet link lost its parameters: ${JSON.stringify(task.files)}`);
+    }
+    await poll(page, `the page with the magnet link to be back after ${link}`, expected => location.href === expected, url);
+    await poll(options, `the magnet handler tab to close after ${link}`,
+        expected => chrome.tabs.query({}).then(tabs => tabs.length === expected), tabCount);
+    return page;
 }
 
 async function main() {
     mkdirSync(ARTIFACTS_DIR, { recursive: true });
     const alpha = await startAria2('alpha-secret');
     const bravo = await startAria2('bravo-secret');
+    const magnetSite = await startMagnetSite();
     const browser = await puppeteer.launch({
         browser: 'firefox',
         executablePath: FIREFOX,
@@ -156,6 +218,9 @@ async function main() {
         env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' },
         extraPrefsFirefox: {
             'extensions.webextensions.uuids': JSON.stringify({ [geckoId]: EXTENSION_UUID }),
+            // Grants every site what the per-site "Always allow" prompt grants.
+            'network.protocol-handler.external.magnet': true,
+            'extensions.background.idle.timeout': BACKGROUND_IDLE_MS,
         },
     });
     let ariaNg;
@@ -196,10 +261,26 @@ async function main() {
 
         const { version: aria2Version } = await bravo.call('aria2.getVersion');
         await recordPageErrors(ariaNg);
+        await clickNewTask(ariaNg);
+        console.log('ok   the New button opens the new-task page');
         await visitAriaNgPages(ariaNg, aria2Version);
         const pageErrors = await ariaNg.evaluate(() => window.e2ePageErrors);
         if (pageErrors.length) throw new Error(`AriaNg reported errors:\n${pageErrors.join('\n')}`);
-        console.log('ok   AriaNg pages render without script errors');
+        console.log('ok   AriaNg pages render without script errors or rejected links');
+
+        await options.evaluate(() => chrome.storage.local.set({ integration: false }));
+        await new Promise(resolve => setTimeout(resolve, 3 * BACKGROUND_IDLE_MS));
+        const magnetContext = { browser, options, site: magnetSite, aria2: bravo };
+        await clickMagnetLink(magnetContext, { infoHash: '1'.repeat(40), link: '#same-tab' });
+        await clickMagnetLink(magnetContext, { infoHash: '2'.repeat(40), link: '#new-tab' });
+        console.log('ok   Firefox hands magnet links to aria2 through the registered protocol handler');
+
+        await options.evaluate(() => chrome.storage.local.set({ captureMagnet: true }));
+        await poll(options, 'the magnet content script',
+            () => chrome.scripting.getRegisteredContentScripts().then(scripts => scripts.length === 1));
+        const page = await clickMagnetLink(magnetContext, { infoHash: '3'.repeat(40), link: '#same-tab' });
+        if (await page.evaluate(() => window.e2eLeftPage)) throw new Error('the captured magnet link left the page');
+        console.log('ok   magnet capture works while download capture is off and never leaves the page');
 
         await options.evaluate(() => chrome.storage.local.set({ webUIOpenStyle: 'popup' }));
         const popupUrl = await poll(options, 'the toolbar popup to point at the popup page',
@@ -222,6 +303,7 @@ async function main() {
         await browser.close();
         alpha.stop();
         bravo.stop();
+        magnetSite.stop();
     }
 }
 

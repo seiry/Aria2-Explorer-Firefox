@@ -24,6 +24,7 @@ var CurrentTabUrl = "about:blank";
 var MonitorId = null;
 var MonitorInterval = INTERVAL_LONG; // Aria2 monitor interval 3000ms
 var RemoteAria2List = [];
+var ConfigsLoaded = null;    // resolves once Configs holds the stored settings
 
 const IconAnimController = new AnimationController();
 const ContextMenus = new ContextMenu();
@@ -514,11 +515,14 @@ function createOptionMenu() {
         "title": '🩺 ' + title,
         "contexts": ["action"]
     });
-    ContextMenus.create({
-        "type": "separator",
-        "id": "MENU_SEPARATOR",
-        "contexts": ["action"]
-    });
+    // Browsers drop action menu entries after the sixth, separators included.
+    if (!Utils.isFirefox) {
+        ContextMenus.create({
+            "type": "separator",
+            "id": "MENU_SEPARATOR",
+            "contexts": ["action"]
+        });
+    }
     if (Utils.getPlatform() == `Windows` && RemoteAria2List[0]?.isLocalhost) {
         title = chrome.i18n.getMessage("startAria2Str");
         ContextMenus.create({
@@ -560,6 +564,15 @@ function createOptionMenu() {
         "contexts": ["action"]
     });
     createRpcOptionsMenu();
+    if (Utils.isFirefox) {
+        title = chrome.i18n.getMessage("openSettingsStr");
+        ContextMenus.create({
+            "type": "normal",
+            "id": "MENU_OPEN_SETTINGS",
+            "title": '⚙️ ' + title,
+            "contexts": ["action"]
+        });
+    }
 }
 
 function createContextMenu() {
@@ -607,6 +620,8 @@ function onMenuClick(info, tab) {
 
     if (info.menuItemId == "MENU_OPEN_WEB_UI") {
         launchUI(tab);
+    } else if (info.menuItemId == "MENU_OPEN_SETTINGS") {
+        chrome.runtime.openOptionsPage();
     } else if (info.menuItemId == "MENU_START_ARIA2") {
         const url = chrome.runtime.getURL('aria2.html');
         chrome.tabs.create({ url });
@@ -962,8 +977,11 @@ function registerAllListeners() {
             switch (message.type) {
                 case "DOWNLOAD":
                 case "EXPORT_ALL":
-                    download({ ...message.data, incognito: sender.tab?.incognito ?? chrome.extension.inIncognitoContext,
-                        cookieStoreId: sender.tab?.cookieStoreId });
+                    ConfigsLoaded.then(() => download({
+                        ...message.data,
+                        incognito: sender.tab?.incognito ?? chrome.extension.inIncognitoContext,
+                        cookieStoreId: sender.tab?.cookieStoreId
+                    }));
                     break;
                 case "DOWNLOAD_VIA_BROWSER":
                     let downloadItem = message.data || {};
@@ -1012,8 +1030,8 @@ function registerAllListeners() {
 
 /* init popup url, context menu, download capture and aria2 monitor */
 function init() {
-    chrome.storage.local.get().then((configs) => {
-        Object.assign(Configs, configs);
+    ConfigsLoaded = chrome.storage.local.get().then(configs => Object.assign(Configs, configs));
+    ConfigsLoaded.then(() => {
         let url = Configs.webUIOpenStyle == "popup" ? chrome.runtime.getURL(POPUP_UI_PAGE) : '';
         chrome.action.setPopup({
             popup: url
