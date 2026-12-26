@@ -108,9 +108,15 @@ dot-separated integers and Firefox ignores `version_name`. The root
 notes. The script uploads the package with the source archive; `amo/metadata.json`
 supplies the listing metadata.
 
-Keep that ID for subsequent versions. The tagged-release workflow builds both
-browser ZIPs and a source archive, but does not sign or submit the Firefox
-package. The Chromium CRX signing step still requires `CHROME_CRX_PRIVATE_KEY`.
+Keep that ID for subsequent versions.
+
+`.github/workflows/release.yml` runs the package checks and the end-to-end check on
+every push. On `master` it then submits a new listed version to AMO and creates the
+GitHub release `v<version>` with the unsigned browser ZIPs and the source archive;
+the signed package comes from AMO after approval. A new submission supersedes one
+still in review. Put `[skip ci]` in the commit message to push without a release.
+The workflow reads the AMO credentials from the repository secrets `WEB_EXT_API_KEY`
+and `WEB_EXT_API_SECRET`.
 
 The Firefox manifest declares transmission of authentication information,
 browsing activity, website content, and website activity because the configured
