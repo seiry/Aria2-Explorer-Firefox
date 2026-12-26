@@ -252,40 +252,31 @@ async function goInPopup(popup, hash) {
     await popup.evaluate(target => { document.getElementById('ariang').contentWindow.location.hash = target; }, hash);
 }
 
-async function chooseTorrentInPopup(popup, torrentName, fileName) {
+async function openNewTaskInPopup(popup) {
     await goInPopup(popup, '#!/new');
-    await poll(popup, 'the torrent file input',
-        () => !!document.getElementById('ariang').contentDocument.querySelector('#file-holder'));
-    await popup.evaluate(({ torrentName, torrent }) => {
-        const view = document.getElementById('ariang').contentWindow;
-        const input = view.document.querySelector('#file-holder');
-        input.addEventListener('click', event => event.preventDefault());
-        view.document.querySelector('[ng-click="openTorrent()"]').click();
-        const files = new view.DataTransfer();
-        files.items.add(new view.File([torrent], torrentName));
-        input.files = files.files;
-        input.dispatchEvent(new view.Event('change'));
-    }, { torrentName, torrent: singleFileTorrent(fileName) });
+    await poll(popup, 'the new-task page in the popup',
+        () => !!document.getElementById('ariang').contentDocument.querySelector('textarea[name="urls"]'));
 }
 
-async function waitForTorrentInPopup(popup, expected) {
-    await poll(popup, `the popup to show ${JSON.stringify(expected)}`, expected => {
+async function typeInAriaNg(page, selector, value, eventName) {
+    await page.evaluate(({ selector, value, eventName }) => {
+        const view = document.getElementById('ariang').contentWindow;
+        const input = view.document.querySelector(selector);
+        input.value = value;
+        input.dispatchEvent(new view.Event(eventName));
+    }, { selector, value, eventName });
+    await new Promise(resolve => setTimeout(resolve, 300));
+}
+
+const SPEED_LIMIT_INPUT = '[data-option-key="max-download-limit"] input';
+
+async function waitForDraftInPopup(popup, expected) {
+    await poll(popup, `the popup to show ${JSON.stringify(expected)}`, ({ expected, speedLimitInput }) => {
         const { document: view, location } = document.getElementById('ariang').contentWindow;
         return location.hash === '#!/new'
-            && view.querySelector('.new-task-table input[readonly]')?.value === expected.torrentName
-            && view.querySelector('[data-option-key="max-download-limit"] input')?.value === expected.speedLimit
-            && view.querySelector('.tab-pane.active .settings-table') !== null;
-    }, expected);
-}
-
-async function setSpeedLimitInPopup(popup, value) {
-    await popup.evaluate(value => {
-        const view = document.getElementById('ariang').contentWindow;
-        const input = view.document.querySelector('[data-option-key="max-download-limit"] input');
-        input.value = value;
-        input.dispatchEvent(new view.Event('change'));
-    }, value);
-    await new Promise(resolve => setTimeout(resolve, 300));
+            && view.querySelector('textarea[name="urls"]')?.value === expected.urls
+            && view.querySelector(speedLimitInput)?.value === expected.speedLimit;
+    }, { expected, speedLimitInput: SPEED_LIMIT_INPUT });
 }
 
 async function togglePopupOptionFilter(popup) {
@@ -303,43 +294,20 @@ async function expirePopupSession(options) {
     });
 }
 
-async function checkTorrentSurvivesPopup({ browser, options, ariaNg, aria2 }) {
-    const torrentName = 'draft.torrent';
+async function checkPopupSession({ browser, options }) {
+    const urls = 'http://127.0.0.1:9/draft.bin';
     let popup = await openPopupPage(browser);
-    if (await popupHash(popup) === '#!/new') throw new Error('the popup opened the new-task page without a draft');
-    await chooseTorrentInPopup(popup, torrentName, 'draft.bin');
-    await waitForTorrentInPopup(popup, { torrentName, speedLimit: '' });
-    await setSpeedLimitInPopup(popup, '1M');
+    if (await popupHash(popup) === '#!/new') throw new Error('the popup opened the new-task page without a session');
+    await openNewTaskInPopup(popup);
+    await typeInAriaNg(popup, 'textarea[name="urls"]', urls, 'input');
+    await typeInAriaNg(popup, SPEED_LIMIT_INPUT, '1M', 'change');
     await popup.close();
 
     popup = await openPopupPage(browser);
-    await waitForTorrentInPopup(popup, { torrentName, speedLimit: '1M' });
-    await setSpeedLimitInPopup(popup, '2M');
+    await waitForDraftInPopup(popup, { urls, speedLimit: '1M' });
+    await typeInAriaNg(popup, SPEED_LIMIT_INPUT, '2M', 'change');
     await togglePopupOptionFilter(popup);
-    await waitForTorrentInPopup(popup, { torrentName, speedLimit: '2M' });
-    await popup.screenshot({ path: path.join(ARTIFACTS_DIR, 'popup-restored-torrent.png') });
-
-    await openExtensionPage(ariaNg, 'ui/ariang/index.html#!/new');
-    await poll(ariaNg, 'an AriaNg tab to keep its own empty new-task page',
-        () => document.querySelector('textarea[name="urls"]')?.value === '');
-    await popup.close();
-
-    popup = await openPopupPage(browser);
-    await waitForTorrentInPopup(popup, { torrentName, speedLimit: '2M' });
-    await popup.evaluate(() =>
-        document.getElementById('ariang').contentDocument.querySelector('[ng-click="startDownload(true)"]').click());
-    await poll(popup, 'the popup to leave the new-task page after submitting',
-        () => document.getElementById('ariang').contentWindow.location.hash !== '#!/new');
-    const task = (await aria2.call('aria2.tellWaiting', [0, 100]))
-        .find(task => task.bittorrent?.info?.name === 'draft.bin');
-    const speedLimit = task && (await aria2.call('aria2.getOption', [task.gid]))['max-download-limit'];
-    if (speedLimit !== String(2 * 1024 * 1024)) throw new Error(`aria2 got the torrent with speed limit ${speedLimit}`);
-    await popup.close();
-
-    popup = await openPopupPage(browser);
-    if (await popupHash(popup) === '#!/new') throw new Error('a submitted torrent came back in the popup');
-    await chooseTorrentInPopup(popup, torrentName, 'discarded.bin');
-    await waitForTorrentInPopup(popup, { torrentName, speedLimit: '' });
+    await waitForDraftInPopup(popup, { urls, speedLimit: '2M' });
     await goInPopup(popup, '#!/waiting');
     await poll(popup, 'the popup to leave the new-task page',
         () => !document.getElementById('ariang').contentDocument.querySelector('#file-holder'));
@@ -347,17 +315,64 @@ async function checkTorrentSurvivesPopup({ browser, options, ariaNg, aria2 }) {
 
     popup = await openPopupPage(browser);
     if (await popupHash(popup) !== '#!/waiting') throw new Error('the popup did not return to the page it was closed on');
-    await goInPopup(popup, '#!/new');
-    await poll(popup, 'the discarded torrent to stay away', () => document.getElementById('ariang')
-        .contentDocument.querySelector('textarea[name="urls"]')?.value === '');
-    await chooseTorrentInPopup(popup, torrentName, 'expired.bin');
-    await waitForTorrentInPopup(popup, { torrentName, speedLimit: '' });
+    await openNewTaskInPopup(popup);
+    await waitForDraftInPopup(popup, { urls: '', speedLimit: '' });
     await popup.close();
 
     await expirePopupSession(options);
     popup = await openPopupPage(browser);
     if (await popupHash(popup) === '#!/new') throw new Error('the popup restored a session older than a minute');
     await popup.close();
+}
+
+// Firefox shows no file dialog under automation, so the chosen file is put into the input.
+async function chooseTorrentInTab(options, torrentName, fileName) {
+    await options.evaluate(({ torrentName, torrent }) => {
+        const view = window.e2eOpenFileTab();
+        const input = view.document.querySelector('#file-holder');
+        input.addEventListener('click', event => {
+            event.preventDefault();
+            const files = new view.DataTransfer();
+            files.items.add(new view.File([torrent], torrentName));
+            input.files = files.files;
+            input.dispatchEvent(new view.Event('change'));
+        });
+        view.document.querySelector('.new-task-file-prompt button').click();
+    }, { torrentName, torrent: singleFileTorrent(fileName) });
+}
+
+async function checkTorrentFromPopup({ browser, options, aria2 }) {
+    const popup = await openPopupPage(browser);
+    await openNewTaskInPopup(popup);
+    await typeInAriaNg(popup, SPEED_LIMIT_INPUT, '2M', 'change');
+    await popup.evaluate(() =>
+        document.getElementById('ariang').contentDocument.querySelector('[ng-click="openTorrent()"]').click());
+
+    // The browser driver loses track of tabs the extension opens, so the options page reaches into the tab.
+    await options.evaluate(() => {
+        window.e2eOpenFileTab = () => chrome.extension.getViews({ type: 'tab' })
+            .find(view => view.location.href.endsWith('/ui/open-file.html?openFile=torrent'))
+            .document.getElementById('ariang').contentWindow;
+    });
+    await poll(options, 'the tab to ask for the torrent', () => {
+        const { document: view } = window.e2eOpenFileTab();
+        return !!view.querySelector('.new-task-file-prompt button') && view.querySelector('button[type="submit"]').disabled;
+    });
+    await chooseTorrentInTab(options, 'chosen.torrent', 'chosen.bin');
+    await poll(options, 'the options of the chosen torrent', speedLimitInput => {
+        const { document: view } = window.e2eOpenFileTab();
+        return view.querySelector('.new-task-table input[readonly]')?.value === 'chosen.torrent'
+            && view.querySelector(`.tab-pane.active ${speedLimitInput}`)?.value === '2M';
+    }, SPEED_LIMIT_INPUT);
+    await options.evaluate(() =>
+        window.e2eOpenFileTab().document.querySelector('[ng-click="startDownload(true)"]').click());
+    await poll(options, 'the tab to stay open and list the submitted torrent',
+        () => window.e2eOpenFileTab().location.hash === '#!/waiting');
+
+    const task = (await aria2.call('aria2.tellWaiting', [0, 100]))
+        .find(task => task.bittorrent?.info?.name === 'chosen.bin');
+    const speedLimit = task && (await aria2.call('aria2.getOption', [task.gid]))['max-download-limit'];
+    if (speedLimit !== String(2 * 1024 * 1024)) throw new Error(`aria2 got the torrent with speed limit ${speedLimit}`);
 }
 
 async function main() {
@@ -458,8 +473,11 @@ async function main() {
         await ariaNg.screenshot({ path: path.join(ARTIFACTS_DIR, 'popup-task-detail.png') });
         console.log('ok   the toolbar popup opens AriaNg at the requested task');
 
-        await checkTorrentSurvivesPopup({ browser, options, ariaNg, aria2: bravo });
-        console.log('ok   a torrent opened in the popup survives closing it for a minute, until it is submitted or discarded');
+        await checkPopupSession({ browser, options });
+        console.log('ok   the popup returns to its page and draft within a minute, and drops a discarded draft');
+
+        await checkTorrentFromPopup({ browser, options, aria2: bravo });
+        console.log('ok   opening a torrent from the popup continues in a tab up to the download');
     } catch (error) {
         if (ariaNg) await ariaNg.screenshot({ path: path.join(ARTIFACTS_DIR, 'failure.png') }).catch(() => {});
         throw error;

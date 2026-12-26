@@ -13,7 +13,8 @@ integration uses AriaNg's existing `AriaNg.Options` local-storage key and
 event and reloads when the options page changes the RPC connection fields,
 because AriaNg builds its RPC connection only at startup. Inside the toolbar
 popup, the new-task page hands its draft to `ui/popup.js` and restores it from
-there, because Firefox unloads the popup when it loses focus.
+there, because Firefox unloads the popup when it loses focus. For the same reason
+it opens torrent and metalink files in a tab, `ui/open-file.html`.
 
 The extension ships AriaNg unminified. `ui/ariang/` holds AriaNg's own
 scripts, styles, views, and translations exactly as they are in

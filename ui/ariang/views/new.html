@@ -39,7 +39,14 @@
 
             <div class="tab-content no-padding">
                 <div class="tab-pane" ng-class="{'active': context.currentTab === 'links'}">
-                    <div class="new-task-table" ng-if="context.taskType === 'urls'">
+                    <div class="new-task-file-prompt" ng-if="isWaitingForFile()">
+                        <button type="button" class="btn btn-lg btn-success" autofocus="autofocus" ng-auto-focus
+                                ng-click="context.fileToOpen === 'torrent' ? openTorrent() : openMetalink()">
+                            <i class="fa fa-folder-open-o"></i>
+                            <span ng-bind="(context.fileToOpen === 'torrent' ? 'Open Torrent File' : 'Open Metalink File') | translate"></span>
+                        </button>
+                    </div>
+                    <div class="new-task-table" ng-if="context.taskType === 'urls' && !isWaitingForFile()">
                         <div class="row">
                             <div class="col-sm-12">
                                 <p ng-bind="'format.task.new.download-links' | translate: {count: getValidUrlsCount()}">Download Links:</p>

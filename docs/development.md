@@ -23,7 +23,7 @@ AriaNg stays open, checks that the open AriaNg follows the change, and opens a t
 detail page, then clicks the New button, visits every sidebar page and fails on any script
 error or link AngularJS rejects as `unsafe:`. It clicks magnet links through Firefox's
 protocol handler and through the capture option. Last it switches to the popup open style, opens the toolbar popup page at the
-task detail, and checks that a torrent opened there survives closing the popup. `HEADFUL=1` shows the browser; screenshots are written to
+task detail, checks that the popup restores its page and draft, and opens a torrent from it. `HEADFUL=1` shows the browser; screenshots are written to
 `tests/e2e/artifacts/`. Puppeteer's browser download is denied in `pnpm-workspace.yaml`;
 the test drives the local Firefox.
 
@@ -75,10 +75,13 @@ browser testing.
   normal browsing tabs.
 - Firefox unloads the toolbar popup when it loses focus and offers extensions no way
   to keep it open. `ui/popup.js` therefore stores the open page and the new-task draft
-  (links, opened torrent or metalink file, options) in `storage.session` while the popup
-  is open. Reopening it within a minute restores both; the draft ends when the task is
-  submitted or the user leaves the new-task page. A torrent above about 3.9 MB exceeds
-  the 10 MB session quota, and is then lost when the popup closes.
+  (links and options) in `storage.session` while the popup is open. Reopening it within
+  a minute restores both; the draft ends when the user leaves the new-task page.
+- A file dialog also closes the popup, before the user can choose a file, and only a page
+  the user has just clicked may open a dialog. Opening a torrent or metalink file from the
+  popup therefore continues in a tab, `ui/open-file.html`, which asks for one more click.
+  Firefox shows no file dialog under automation, so check this flow by hand with
+  `web-ext run` after changing it.
 - Firefox does not provide the `power` API. The keep-awake option is disabled
   with an explanation. Firefox notifications have no action buttons; clicking
   the capture reminder opens settings, where the reminder can be disabled.

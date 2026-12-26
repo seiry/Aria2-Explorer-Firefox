@@ -41,3 +41,8 @@
 .settings-table .new-task-filter-title {
     padding-top: 6px;
 }
+
+.new-task-file-prompt {
+    padding: 120px 15px;
+    text-align: center;
+}

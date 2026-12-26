@@ -13,7 +13,7 @@
             }
         ];
         var parameters = $location.search();
-        var draftStore = $window.parent.newTaskDraftStore;
+        var host = $window.parent.newTaskHost || {};
 
         var getVisibleTabOrders = function () {
             var items = [];
@@ -102,37 +102,44 @@
         var getDraft = function () {
             var context = $scope.context;
 
-            if (!context.urls && !context.uploadFile) {
-                return null;
-            }
-
             return {
                 currentTab: context.currentTab,
-                taskType: context.taskType,
                 urls: context.urls,
-                uploadFile: context.uploadFile,
                 options: context.options,
                 optionFilter: context.optionFilter
             };
         };
 
-        var restoreDraft = function () {
-            var draft = draftStore.load();
-
-            if (!draft) {
-                return;
-            }
-
+        var restoreDraft = function (draft) {
             angular.extend($scope.context, angular.copy(draft));
             $scope.changeTab(draft.currentTab);
         };
 
         var keepDraft = function () {
-            $scope.$watch(getDraft, draftStore.save, true);
+            $scope.$watch(getDraft, host.keepDraft, true);
 
             $scope.$on('$destroy', function () {
-                draftStore.save(null);
+                host.keepDraft(null);
             });
+        };
+
+        var openUploadFile = function (taskType, fileFilter) {
+            if (host.openFileInTab) {
+                host.openFileInTab(taskType, angular.extend(getDraft(), { currentTab: 'links', urls: '' }));
+                return;
+            }
+
+            ariaNgFileService.openFileContent({
+                scope: $scope,
+                fileFilter: fileFilter,
+                fileType: 'binary'
+            }, function (result) {
+                $scope.context.uploadFile = result;
+                $scope.context.taskType = taskType;
+                $scope.changeTab('options');
+            }, function (error) {
+                ariaNgCommonService.showError(error);
+            }, angular.element('#file-holder'));
         };
 
         $scope.context = {
@@ -140,6 +147,7 @@
             taskType: 'urls',
             urls: '',
             uploadFile: null,
+            fileToOpen: host.fileToOpen,
             availableOptions: (function () {
                 var keys = aria2SettingService.getNewTaskOptionKeys();
 
@@ -210,34 +218,22 @@
         };
 
         $scope.openTorrent = function () {
-            ariaNgFileService.openFileContent({
-                scope: $scope,
-                fileFilter: '.torrent',
-                fileType: 'binary'
-            }, function (result) {
-                $scope.context.uploadFile = result;
-                $scope.context.taskType = 'torrent';
-                $scope.changeTab('options');
-            }, function (error) {
-                ariaNgCommonService.showError(error);
-            }, angular.element('#file-holder'));
+            openUploadFile('torrent', '.torrent');
         };
 
         $scope.openMetalink = function () {
-            ariaNgFileService.openFileContent({
-                scope: $scope,
-                fileFilter: '.meta4,.metalink',
-                fileType: 'binary'
-            }, function (result) {
-                $scope.context.uploadFile = result;
-                $scope.context.taskType = 'metalink';
-                $scope.changeTab('options');
-            }, function (error) {
-                ariaNgCommonService.showError(error);
-            }, angular.element('#file-holder'));
+            openUploadFile('metalink', '.meta4,.metalink');
+        };
+
+        $scope.isWaitingForFile = function () {
+            return !!$scope.context.fileToOpen && !$scope.context.uploadFile;
         };
 
         $scope.isNewTaskValid = function () {
+            if ($scope.isWaitingForFile()) {
+                return false;
+            }
+
             if (!$scope.context.uploadFile) {
                 return $scope.newTaskForm.$valid;
             }
@@ -319,8 +315,11 @@
 
         $rootScope.loadPromise = $timeout(function () {}, 100);
 
-        if (draftStore) {
-            restoreDraft();
+        if (host.draft) {
+            restoreDraft(host.draft);
+        }
+
+        if (host.keepDraft) {
             keepDraft();
         }
     }]);
