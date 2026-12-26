@@ -181,6 +181,29 @@ async function visitAriaNgPages(page, aria2Version) {
     }
 }
 
+async function toggleTaskByClicking(page, hash, gid) {
+    await page.evaluate(target => { location.hash = target; }, hash);
+    const row = `.task-table-body [data-gid="${gid}"]`;
+    await poll(page, `the task in ${hash} without the loading overlay`, ([hash, row]) => {
+        const name = document.querySelector(`${row} .task-name`)?.getBoundingClientRect();
+        return location.hash === hash && name
+            && document.elementFromPoint(name.x + name.width / 2, name.y + name.height / 2)?.matches('.task-name');
+    }, [hash, row]);
+    for (const part of ['.task-name', '.progress']) {
+        for (const selected of [true, false]) {
+            await page.click(`${row} ${part}`);
+            await new Promise(resolve => setTimeout(resolve, 300));
+            const state = await page.evaluate(row => {
+                const element = document.querySelector(row);
+                return [element.dataset.selected === 'true', element.querySelector('input[type=checkbox]').checked];
+            }, row);
+            if (state.some(value => value !== selected)) {
+                throw new Error(`clicking ${part} in ${hash} left [row, checkbox] at ${state}, expected ${selected}`);
+            }
+        }
+    }
+}
+
 async function clickNewTask(page) {
     await page.evaluate(() => { location.hash = '#!/waiting'; });
     await poll(page, 'the task list', () => location.hash === '#!/waiting');
@@ -258,6 +281,12 @@ async function main() {
                 && document.body.innerText.includes('http://127.0.0.1:9/bravo-only.bin'), bravoGid);
         await ariaNg.screenshot({ path: path.join(ARTIFACTS_DIR, 'task-detail.png') });
         console.log(`ok   task detail opens at ${await ariaNg.evaluate(() => location.href)}`);
+
+        const stoppedGid = await bravo.call('aria2.addUri',
+            [['http://127.0.0.1:9/bravo-stopped.bin'], { out: 'bravo-stopped.bin', 'max-tries': '1' }]);
+        await toggleTaskByClicking(ariaNg, '#!/waiting', bravoGid);
+        await toggleTaskByClicking(ariaNg, '#!/stopped', stoppedGid);
+        console.log('ok   clicking a task selects it and clicking again deselects it');
 
         const { version: aria2Version } = await bravo.call('aria2.getVersion');
         await recordPageErrors(ariaNg);
