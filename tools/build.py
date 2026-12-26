@@ -5,6 +5,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+HOMEPAGE_URL = 'https://github.com/seiry/Aria2-Explorer-Firefox'
 EXTENSION_FILES = (
     'manifest.json', 'background.js', 'aria2.html', 'options.html',
     'js', 'css', 'images', '_locales', 'ui', 'LICENSE', 'acknowledgment.txt',
@@ -28,6 +29,7 @@ def build(gecko_id, name, version=None):
     manifest = json.loads(manifest_path.read_text())
     if version:
         manifest['version'] = version
+    manifest['homepage_url'] = HOMEPAGE_URL
     for key in ('minimum_chrome_version', 'side_panel', 'externally_connectable'):
         manifest.pop(key, None)
     manifest['permissions'] = [permission for permission in manifest['permissions']
